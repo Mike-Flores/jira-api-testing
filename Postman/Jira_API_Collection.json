@@ -1,0 +1,548 @@
+{
+  "info": {
+    "_postman_id": "619f5be2-684a-4ea9-b9ff-6d2d88e82388",
+    "name": "Jira API Testing — Issue Lifecycle",
+    "description": "# Jira API Testing — Issue Lifecycle\n\nThis Postman collection demonstrates API testing using the Jira Cloud REST API v3, focusing on the lifecycle of an issue: create, retrieve, update, comment, and search.\n\n**Note:** This collection is provided for demonstration and inspection purposes. Executing the requests requires a Jira Cloud account, access to a project, and personal API credentials. Instructions on how to use this collection with your account's data are provided below.\n\n**Testing scope:** Happy path workflow.\n\n**Tools:** Postman, JavaScript, Jira Cloud REST API v3.\n\n## Flow covered\n\n1. **Setup** — Retrieve the project and issue type IDs required for issue creation.\n    \n2. **Create Issue** — Create a new Bug issue, validate the response, and store its ID.\n    \n3. **Get Issue** — Retrieve the created issue and validate the returned ID.\n    \n4. **Update Issue** — Update the issue summary and verify that the change is reflected in the response.\n    \n5. **Add Comment** — Add a comment to the issue and validate the response.\n    \n6. **Search Issues** — Search for the created issue using JQL and verify that it appears in the results.\n    \n\n## What this collection demonstrates\n\n- Authenticated requests using Basic Authentication (email and API token).\n    \n- Use of collection variables to pass data between requests.\n    \n- JavaScript scripts for response validation and basic API test automation.\n    \n- Status code and response body assertions using Postman's testing features.\n    \n\n## How to use\n\n1. Configure the required variables:\n    \n\nEnvironment:\n\n1. `baseUrl`\n    \n2. `jiraEmail`\n    \n3. `jiraApiToken`\n    \n\nCollection:\n\n1. `projectKey`\n    \n2. `searchWord`\n    \n\n2\\. In the **Get Project** request, replace `Your project name` in the Post-response script with the name of your Jira project.\n\n3\\. Execute the requests in the following order:\n\n1. First, run the **Setup** folder.\n    \n2. Then, run the **Issue Lifecycle — Happy Path** folder.\n    \n\n**Note:** This collection focuses on the main happy path. Additional negative and edge cases, such as invalid JQL queries and missing required fields, are documented separately in the test case suite.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "57354539",
+    "_collection_link": "https://go.postman.co/collection/57354539-619f5be2-684a-4ea9-b9ff-6d2d88e82388?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Setup — Get Required IDs",
+      "item": [
+        {
+          "name": "Get Project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nif (pm.response.code === 200) {\r\n    const response = pm.response.json();\r\n\r\n    const project = response.find(\r\n        item => item.name === \"Your project name\"\r\n    );\r\n\r\n    pm.test(\"Project exists\", function () {\r\n        pm.expect(project).to.exist;\r\n    });\r\n\r\n    if (project) {\r\n        pm.collectionVariables.set(\"projectId\", project.id);\r\n    }\r\n}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rest/api/3/project",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "api",
+                "3",
+                "project"
+              ]
+            },
+            "description": "This request retrieves the available Jira projects and identifies the target project by name.\n\nThe project's ID is stored in the projectId collection variable for subsequent requests."
+          }
+        },
+        {
+          "name": "Get Issue Types",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\nif (pm.response.code === 200) {\r\n    const response = pm.response.json();\r\n\r\n    const issueTypeData = response.find(issueType => issueType.name === \"Bug\");\r\n\r\n    pm.test(\"IssueType 'Bug' exist\", function () {\r\n        if (!issueTypeData) {\r\n            pm.expect.fail(\"Couldn't find issueType 'Bug'\");\r\n        }\r\n    })\r\n\r\n    if (issueTypeData) {\r\n        pm.collectionVariables.set(\"issueTypeId\", issueTypeData.id);\r\n    }\r\n}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rest/api/3/issuetype/project?projectId={{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "api",
+                "3",
+                "issuetype",
+                "project"
+              ],
+              "query": [
+                {
+                  "key": "projectId",
+                  "value": "{{projectId}}"
+                }
+              ]
+            },
+            "description": "This request retrieves the issue types available for the selected project and identifies the Bug issue type.\n\nThe issue type ID is stored in the issueTypeId collection variable."
+          },
+          "response": [
+            {
+              "name": "Get Issue Types Response",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/api/3/issuetype/project?projectId={{projectId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "api",
+                    "3",
+                    "issuetype",
+                    "project"
+                  ],
+                  "query": [
+                    {
+                      "key": "projectId",
+                      "value": "{{projectId}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "[\n  {\n    \"self\": \"{{baseUrl}}/rest/api/3/issuetype/10009\",\n    \"id\": \"10009\",\n    \"description\": \"The sub-task of the work item\",\n    \"iconUrl\": \"{{baseUrl}}/rest/api/2/universal_avatar/view/type/issuetype/avatar/10316?size=medium\",\n    \"name\": \"Sub-task\",\n    \"untranslatedName\": \"Sub-task\",\n    \"subtask\": true,\n    \"avatarId\": 10316,\n    \"hierarchyLevel\": -1\n  },\n  {\n    \"self\": \"{{baseUrl}}/rest/api/3/issuetype/10000\",\n    \"id\": \"10000\",\n    \"description\": \"A big user story that needs to be broken down. Created by Jira Software - do not edit or delete.\",\n    \"iconUrl\": \"{{baseUrl}}/images/icons/issuetypes/epic.svg\",\n    \"name\": \"Epic\",\n    \"untranslatedName\": \"Epic\",\n    \"subtask\": false,\n    \"hierarchyLevel\": 1\n  },\n  {\n    \"self\": \"{{baseUrl}}/rest/api/3/issuetype/10004\",\n    \"id\": \"10004\",\n    \"description\": \"Stories track functionality or features expressed as user goals.\",\n    \"iconUrl\": \"{{baseUrl}}/rest/api/2/universal_avatar/view/type/issuetype/avatar/10300?size=medium\",\n    \"name\": \"Story\",\n    \"untranslatedName\": \"Story\",\n    \"subtask\": false,\n    \"avatarId\": 10300,\n    \"hierarchyLevel\": 0\n  },\n  {\n    \"self\": \"{{baseUrl}}/rest/api/3/issuetype/10013\",\n    \"id\": \"10013\",\n    \"description\": \"\",\n    \"iconUrl\": \"{{baseUrl}}/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium\",\n    \"name\": \"Bug\",\n    \"untranslatedName\": \"Bug\",\n    \"subtask\": false,\n    \"avatarId\": 10303,\n    \"hierarchyLevel\": 0\n  },\n  {\n    \"self\": \"{{baseUrl}}/rest/api/3/issuetype/10008\",\n    \"id\": \"10008\",\n    \"description\": \"A task that needs to be done.\",\n    \"iconUrl\": \"{{baseUrl}}/rest/api/2/universal_avatar/view/type/issuetype/avatar/10318?size=medium\",\n    \"name\": \"Task\",\n    \"untranslatedName\": \"Task\",\n    \"subtask\": false,\n    \"avatarId\": 10318,\n    \"hierarchyLevel\": 0\n  }\n]"
+            }
+          ]
+        }
+      ],
+      "description": "This folder contains the preliminary requests required to retrieve the project ID and issue type ID before creating an issue.\n\nThe retrieved values are stored as collection variables and reused in subsequent requests.\n\nPrerequisites: Valid Jira Cloud authentication and an accessible project."
+    },
+    {
+      "name": "Issue Lifecycle — Happy Path",
+      "item": [
+        {
+          "name": "Create Issue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {\r\n    pm.response.to.have.status(201);\r\n});\r\n\r\nif (pm.response.code === 201) {\r\n    const response = pm.response.json();\r\n\r\n    pm.test(\"Response contains a valid issue ID\", function () {\r\n        pm.expect(response.id).to.be.a(\"string\").and.not.empty;\r\n    });\r\n\r\n    pm.test(\"Response contains an issue key\", function () {\r\n        pm.expect(response.key).to.be.a(\"string\").and.not.empty;\r\n    })\r\n\r\n    if (response.id) {\r\n        pm.collectionVariables.set(\"issueCreatedId\", response.id)\r\n    }\r\n}\r\n\r\n\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fields\": {\n    \"project\": {\n      \"id\": \"{{projectId}}\"\n    },\n    \"issuetype\": {\n      \"id\": \"{{issueTypeId}}\"\n    },\n    \"summary\": \"Any text you like\"\n    }\n}\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/rest/api/3/issue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "api",
+                "3",
+                "issue"
+              ]
+            },
+            "description": "Creates a new Jira issue using the selected project, issue type, and summary.\n\nThe response is validated, and the created issue ID is stored in a collection variable for subsequent requests.\n\nExpected status: 201 Created."
+          },
+          "response": [
+            {
+              "name": "Create Issue Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fields\": {\n    \"project\": {\n      \"id\": \"{{projectId}}\"\n    },\n    \"issuetype\": {\n      \"id\": \"{{issueTypeId}}\"\n    },\n    \"summary\": \"Any text you like\"\n    }\n}\n",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/rest/api/3/issue",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "api",
+                    "3",
+                    "issue"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"id\": \"10051\",\n  \"key\": \"DEMO\",\n  \"self\": \"{{baseUrl}}/rest/api/3/issue/10051\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Issue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();\r\n\r\nconst expectedIssueId = pm.collectionVariables.get(\"issueCreatedId\");\r\n\r\npm.test(\"Status code is 200 Ok\", function() {\r\n    pm.response.to.have.status(200)\r\n})\r\n\r\npm.test(\"Returned issue ID matches the created issue ID\", function () {\r\n    pm.expect(String(response.id)).to.eql(String(expectedIssueId));\r\n});\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rest/api/3/issue/{{issueCreatedId}}?returnIssue=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "api",
+                "3",
+                "issue",
+                "{{issueCreatedId}}"
+              ],
+              "query": [
+                {
+                  "key": "returnIssue",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Retrieves the issue created in the previous request using its ID.\n\nThe response status and returned issue ID are validated.\n\nExpected status: 200 OK."
+          },
+          "response": [
+            {
+              "name": "Get Issue Response",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rest/api/3/issue/{{issueCreatedId}}?returnIssue=true",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "api",
+                    "3",
+                    "issue",
+                    "{{issueCreatedId}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "returnIssue",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"expand\": \"renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations,customfield_10010.requestTypePractice\",\n  \"id\": \"10051\",\n  \"self\": \"{{baseUrl}}/rest/api/3/issue/10051\",\n  \"key\": \"DEMO\",\n  \"fields\": {\n    \"statuscategorychangedate\": \"2026-11-29T23:20:57.978-0600\",\n    \"issuetype\": {\n      \"self\": \"{{baseUrl}}/rest/api/3/issuetype/10013\",\n      \"id\": \"10013\",\n      \"description\": \"\",\n      \"iconUrl\": \"{{baseUrl}}/rest/api/2/universal_avatar/view/type/issuetype/avatar/10303?size=medium\",\n      \"name\": \"Bug\",\n      \"subtask\": false,\n      \"avatarId\": 10303,\n      \"hierarchyLevel\": 0\n    },\n    \"project\": {\n      \"self\": \"{{baseUrl}}/rest/api/3/project/10006\",\n      \"id\": \"10006\",\n      \"key\": \"DEMO\",\n      \"name\": \"Your project name\",\n      \"projectTypeKey\": \"software\",\n      \"simplified\": false,\n      \"avatarUrls\": {\n        \"48x48\": \"{{baseUrl}}/rest/api/3/universal_avatar/view/type/project/avatar/10409\",\n        \"24x24\": \"{{baseUrl}}/rest/api/3/universal_avatar/view/type/project/avatar/10409?size=small\",\n        \"16x16\": \"{{baseUrl}}/rest/api/3/universal_avatar/view/type/project/avatar/10409?size=xsmall\",\n        \"32x32\": \"{{baseUrl}}/rest/api/3/universal_avatar/view/type/project/avatar/10409?size=medium\"\n      }\n    },\n    \"statusCategory\": {\n      \"self\": \"{{baseUrl}}/rest/api/3/statuscategory/2\",\n      \"id\": 2,\n      \"key\": \"new\",\n      \"colorName\": \"blue-gray\",\n      \"name\": \"To Do\"\n    },\n    \"workratio\": -1,\n    \"watches\": {\n      \"self\": \"{{baseUrl}}/rest/api/3/issue/DEMO/watchers\",\n      \"watchCount\": 1,\n      \"isWatching\": true\n    },\n    \"created\": \"2026-11-29T23:20:57.526-0600\",\n    \"priority\": {\n      \"self\": \"{{baseUrl}}/rest/api/3/priority/3\",\n      \"iconUrl\": \"{{baseUrl}}/images/icons/priorities/medium_new.svg\",\n      \"name\": \"Medium\",\n      \"id\": \"3\"\n    },\n       \"customfield_10019\": \"0|i0003y:\",\n    \"versions\": [],\n    \"issuelinks\": [],\n    \"assignee\": null,\n    \"updated\": \"2026-11-29T23:20:57.599-0600\",\n    \"status\": {\n      \"self\": \"{{baseUrl}}/rest/api/3/status/10004\",\n      \"description\": \"This was auto-generated by Jira Service Management during workflow import\",\n      \"iconUrl\": \"{{baseUrl}}/images/icons/statuses/generic.png\",\n      \"name\": \"To Do\",\n      \"id\": \"10004\",\n      \"statusCategory\": {\n        \"self\": \"{{baseUrl}}/rest/api/3/statuscategory/2\",\n        \"id\": 2,\n        \"key\": \"new\",\n        \"colorName\": \"blue-gray\",\n        \"name\": \"To Do\"\n      }\n    },\n    \"summary\": \"Any text you like\",\n    \"creator\": {\n   \"emailAddress\": \"demo@example.com\",\n      \"displayName\": \"Demo User\",\n      \"active\": true,\n   \"accountType\": \"atlassian\"\n    },\n    \"subtasks\": [],\n    \"reporter\": {\n    \"emailAddress\": \"demo@example.com\",\n      \"displayName\": \"Demo User\",\n      \"active\": true,\n     \"accountType\": \"atlassian\"\n    },\n    \"aggregateprogress\": {\n      \"progress\": 0,\n      \"total\": 0\n    },\n    \"environment\": null,\n    \"duedate\": null,\n    \"progress\": {\n      \"progress\": 0,\n      \"total\": 0\n    },\n    \"votes\": {\n      \"self\": \"{{baseUrl}}/rest/api/3/issue/DEMO/votes\",\n      \"votes\": 0,\n      \"hasVoted\": false\n    },\n    \"comment\": {\n      \"comments\": [],\n      \"self\": \"{{baseUrl}}/rest/api/3/issue/10051/comment\",\n      \"maxResults\": 0,\n      \"total\": 0,\n      \"startAt\": 0\n    },\n    \"worklog\": {\n      \"startAt\": 0,\n      \"maxResults\": 20,\n      \"total\": 0,\n      \"worklogs\": []\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Issue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();\r\n\r\npm.test(\"Status code is 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Issue summary was updated\", function () {\r\n    pm.expect(response.fields.summary).to.eql(\"Summary updated\");\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"fields\": {\r\n        \"summary\": \"Summary updated\"\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/rest/api/3/issue/{{issueCreatedId}}?returnIssue=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "api",
+                "3",
+                "issue",
+                "{{issueCreatedId}}"
+              ],
+              "query": [
+                {
+                  "key": "returnIssue",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Updates the summary of the previously created issue.\n\nThe response status and updated summary are validated.\n\nExpected status: 200 OK (using returnIssue=true)."
+          },
+          "response": [
+            {
+              "name": "Update Issue Response",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"fields\": {\r\n        \"summary\": \"Summary updated\"\r\n    }\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/rest/api/3/issue/{{issueCreatedId}}?returnIssue=true",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "api",
+                    "3",
+                    "issue",
+                    "{{issueCreatedId}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "returnIssue",
+                      "value": "true"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"expand\": \"renderedFields,names,schema,operations,editmeta,changelog,versionedRepresentations\",\n  \"id\": \"10051\",\n  \"self\": \"{{baseUrl}}/rest/api/3/issue/10051\",\n  \"key\": \"DEMO\",\n  \"fields\": {\n    \"summary\": \"Summary updated\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Add Comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();\r\n\r\npm.test(\"Status code is 201\", function () {\r\n    pm.response.to.have.status(201);\r\n});\r\n\r\npm.test(\"Response contains a valid comment ID\", function () {\r\n    pm.expect(response.id).to.be.a(\"string\").and.not.empty;\r\n});\r\n\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": {\n    \"content\": [\n      {\n        \"content\": [\n          {\n            \"text\": \"Trying to add a comment\",\n            \"type\": \"text\"\n          }\n        ],\n        \"type\": \"paragraph\"\n      }\n    ],\n    \"type\": \"doc\",\n    \"version\": 1\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/rest/api/3/issue/{{issueCreatedId}}/comment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "api",
+                "3",
+                "issue",
+                "{{issueCreatedId}}",
+                "comment"
+              ]
+            },
+            "description": "Adds a comment to the previously created Jira issue.\n\nThe response status and generated comment ID are validated.\n\nExpected status: 201 Created."
+          },
+          "response": [
+            {
+              "name": "Add Comment Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"body\": {\n    \"content\": [\n      {\n        \"content\": [\n          {\n            \"text\": \"Trying to add a comment\",\n            \"type\": \"text\"\n          }\n        ],\n        \"type\": \"paragraph\"\n      }\n    ],\n    \"type\": \"doc\",\n    \"version\": 1\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/rest/api/3/issue/{{issueCreatedId}}/comment",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "api",
+                    "3",
+                    "issue",
+                    "{{issueCreatedId}}",
+                    "comment"
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"self\": \"{{baseUrl}}/rest/api/3/issue/10051/comment/10010\",\n  \"id\": \"10010\",\n  \"author\": {\n    \"emailAddress\": \"demo@example.com\",\n    \"displayName\": \"Demo User\",\n    \"active\": true,\n      \"accountType\": \"atlassian\"\n  },\n  \"body\": {\n    \"type\": \"doc\",\n    \"version\": 1,\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"Trying to add a comment\"\n          }\n        ]\n      }\n    ]\n  },\n  \"updateAuthor\": {\n    \"emailAddress\": \"demo@example.com\",\n    \"displayName\": \"Demo User\",\n    \"active\": true,\n     \"accountType\": \"atlassian\"\n  },\n  \"created\": \"2026-11-29T23:22:07.933-0600\",\n  \"updated\": \"2026-11-29T23:22:07.933-0600\",\n  \"jsdPublic\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "Search Issues",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const response = pm.response.json();\r\nconst expectedIssueId = pm.collectionVariables.get(\"issueCreatedId\");\r\n\r\npm.test(\"Status code is 200\", function () {\r\n    pm.response.to.have.status(200);\r\n});\r\n\r\npm.test(\"Search returns an array of issues\", function () {\r\n    pm.expect(response.issues).to.be.an(\"array\").that.is.not.empty;\r\n});\r\n\r\npm.test(\"Created issue is included in search results\", function () {\r\n    const issueFound = response.issues.some(\r\n        issue => String(issue.id) === String(expectedIssueId)\r\n    );\r\n\r\n    pm.expect(issueFound).to.be.true;\r\n});\r\n\r\n\r\nconsole.log(\"Expected Issue ID:\", expectedIssueId);\r\n\r\nconsole.log(\r\n    \"Returned Issue IDs:\",\r\n    response.issues.map(issue => issue.id)\r\n);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n     \"jql\": \"project = {{projectKey}} AND summary ~ \\\"{{searchWord}}\\\" ORDER BY created DESC\",\r\n     \"maxResults\": 10\r\n   }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/rest/api/3/search/jql",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rest",
+                "api",
+                "3",
+                "search",
+                "jql"
+              ]
+            },
+            "description": "Searches for Jira issues using JQL, filtering by project and summary text.\n\nThe response status and returned issues array are validated.\n\nExpected status: 200 OK."
+          },
+          "response": [
+            {
+              "name": "Search Issues Response",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n     \"jql\": \"project = {{projectKey}} AND summary ~ \\\"{{searchWord}}\\\" ORDER BY created DESC\",\r\n     \"maxResults\": 10\r\n   }",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/rest/api/3/search/jql",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rest",
+                    "api",
+                    "3",
+                    "search",
+                    "jql"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n  \"issues\": [\n    {\n      \"id\": \"10051\"\n    },\n    {\n      \"id\": \"10050\"\n    },\n    {\n      \"id\": \"10049\"\n    },\n    {\n      \"id\": \"10048\"\n    },\n    {\n      \"id\": \"10047\"\n    },\n    {\n      \"id\": \"10046\"\n    },\n    {\n      \"id\": \"10045\"\n    },\n    {\n      \"id\": \"10044\"\n    },\n    {\n      \"id\": \"10043\"\n    },\n    {\n      \"id\": \"10042\"\n    }\n  ],\n  \"isLast\": false\n}"
+            }
+          ]
+        }
+      ],
+      "description": "This folder contains the main happy path workflow for managing a Jira issue through the Jira Cloud REST API v3.\n\nIt executes the following operations in sequence:\n\n1. **Create Issue** — Creates a new Bug issue using the project ID and issue type ID retrieved during setup.\n    \n2. **Get Issue** — Retrieves the newly created issue using its ID.\n    \n3. **Update Issue** — Updates the issue summary and verifies the change.\n    \n4. **Add Comment** — Adds a comment to the issue.\n    \n5. **Search Issues** — Searches for the created issue using JQL and verifies that it appears in the results.\n    \n\nCollection variables are used to pass data between requests, while Post-response scripts perform basic response validations.\n\n**Prerequisite:** The Setup folder must be executed first to retrieve the required project and issue type IDs.\n\n**Testing scope:** Happy path only. Negative and edge cases are documented separately in the test case suite.\n\nEndFragment"
+    }
+  ],
+  "auth": {
+    "type": "basic",
+    "basic": [
+      {
+        "key": "username",
+        "value": "{{jiraEmail}}",
+        "type": "string"
+      },
+      {
+        "key": "password",
+        "value": "{{jiraApiToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "projectId",
+      "value": ""
+    },
+    {
+      "key": "issueTypeId",
+      "value": ""
+    },
+    {
+      "key": "issueCreatedId",
+      "value": ""
+    },
+    {
+      "key": "projectKey",
+      "value": ""
+    },
+    {
+      "key": "searchWord",
+      "value": ""
+    }
+  ]
+}
